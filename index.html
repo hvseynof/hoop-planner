@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>HoopHamper Planlayıcı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HoopPlanner">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ff6a13'/%3E%3Ctext x='90' y='120' font-size='100' text-anchor='middle'%3E%F0%9F%8F%80%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f6f4; --card: #fff; --ink: #1d1d1f; --mute: #6e6e73; --line: #e5e5e2;
+    --acc: #ff6a13; --ok: #1f9d55; --warn: #d97706; --err: #d92d20; --ig: #c13584; --fb: #1877f2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line);
+           display: flex; align-items: center; gap: 12px; padding: 12px 20px; }
+  header h1 { font-size: 17px; margin: 0; flex: 0 0 auto; }
+  header h1 span { color: var(--acc); }
+  .grow { flex: 1; }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+           border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: #c9c9c4; }
+  button.primary { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  button.danger { color: var(--err); }
+  button:disabled { opacity: .5; cursor: default; }
+  .chips { display: flex; gap: 6px; }
+  .chip { padding: 5px 11px; border-radius: 99px; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 120px; }
+  .status { color: var(--mute); font-size: 13px; }
+  .day { margin: 18px 0 6px; font-weight: 600; color: var(--mute); font-size: 13px; text-transform: uppercase; letter-spacing: .03em; }
+  .row { display: grid; grid-template-columns: 22px 54px 46px 1fr 92px 92px 64px; gap: 10px; align-items: center;
+         background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 6px; }
+  .row.past { opacity: .6; }
+  .time { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .acct { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px; text-align: center; color: #fff; }
+  .acct.usa { background: #2563eb; } .acct.fr { background: #7c3aed; } .acct.de { background: #0f766e; }
+  .info { min-width: 0; }
+  .cap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vid { color: var(--mute); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { font-size: 12px; border-radius: 99px; padding: 3px 8px; text-align: center; border: 1px solid var(--line);
+          cursor: pointer; white-space: nowrap; user-select: none; }
+  .pill.off { color: #b5b5b0; text-decoration: line-through; }
+  .pill.wait { color: var(--ink); }
+  .pill.done { background: #e8f6ee; border-color: #bfe5cf; color: var(--ok); }
+  .pill.err { background: #fdecea; border-color: #f5c2bd; color: var(--err); }
+  .pill.nosec { color: var(--warn); }
+  .pill b { font-weight: 700; } .pill .ig { color: var(--ig); } .pill .fb { color: var(--fb); }
+  .acts { display: flex; gap: 4px; justify-content: flex-end; }
+  .acts button { padding: 4px 7px; border: none; background: transparent; font-size: 15px; }
+  .acts button:hover { background: var(--bg); }
+  .empty { text-align: center; color: var(--mute); padding: 60px 0; }
+  .bulkbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; background: var(--ink); color: #fff;
+             border-radius: 12px; padding: 10px 14px; display: none; gap: 8px; align-items: center; box-shadow: 0 6px 24px #0003; z-index: 6; }
+  .bulkbar button { background: #333; color: #fff; border-color: #444; }
+  .bulkbar.show { display: flex; }
+  dialog { border: none; border-radius: 14px; padding: 0; width: min(560px, 94vw); box-shadow: 0 20px 60px #0004; }
+  dialog::backdrop { background: #0006; }
+  .dlg { padding: 20px 22px; }
+  .dlg h2 { margin: 0 0 14px; font-size: 18px; }
+  label.f { display: block; margin: 10px 0 4px; font-weight: 600; font-size: 13px; }
+  input[type=text], input[type=password], input[type=date], input[type=time], input[type=number], select, textarea {
+    width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { resize: vertical; min-height: 64px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .checks { display: flex; gap: 18px; margin-top: 6px; }
+  .checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  .hint { color: var(--mute); font-size: 12px; margin-top: 4px; }
+  .capline { display: flex; gap: 6px; } .capline textarea { flex: 1; }
+  .prog { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 12px; display: none; }
+  .prog div { height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  .toast { position: fixed; right: 18px; top: 66px; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 10px;
+           z-index: 10; display: none; max-width: 420px; }
+  .toast.err { background: var(--err); }
+  .err-text { color: var(--err); font-size: 12px; white-space: pre-wrap; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; color: var(--mute); cursor: pointer; }
+  .drop.has { border-color: var(--acc); color: var(--ink); }
+  @media (max-width: 700px) {
+    header { flex-wrap: wrap; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; gap: 8px; }
+    header h1 { font-size: 16px; flex: 1 0 100%; }
+    header .grow { display: none; }
+    #runInfo { flex: 1 0 100%; order: 10; font-size: 12px; }
+    .chips { flex: 1 0 100%; overflow-x: auto; }
+    #bulkBtn, #newBtn { flex: 1; }
+    main { padding: 10px 10px 140px; }
+    .row { grid-template-columns: 22px 46px 50px 1fr auto; grid-template-areas: "s t a . x" "i i i i i" "g g g f f"; row-gap: 6px; }
+    .row > .sel { grid-area: s; } .row > .time { grid-area: t; } .row > .acct { grid-area: a; justify-self: start; }
+    .row > .info { grid-area: i; } .row > .acts { grid-area: x; }
+    .row > :nth-child(5) { grid-area: g; justify-self: start; min-width: 92px; } .row > :nth-child(6) { grid-area: f; justify-self: start; min-width: 92px; }
+    .cap { white-space: normal; }
+    .bulkbar { flex-wrap: wrap; width: calc(100% - 20px); justify-content: center; bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .two { grid-template-columns: 1fr; gap: 0; }
+    dialog { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+    .dlg { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+    input, select, textarea { font-size: 16px !important; }
+    #bulkDropDir { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏀 HoopHamper <span>Planlayıcı</span></h1>
+  <div class="chips" id="filters">
+    <button class="chip on" data-f="all">Hamısı</button>
+    <button class="chip" data-f="usa">USA</button>
+    <button class="chip" data-f="fr">FR</button>
+    <button class="chip" data-f="de">DE</button>
+  </div>
+  <button class="chip" id="pastBtn" title="Paylaşılmış postları da göstər">Keçmiş</button>
+  <div class="grow"></div>
+  <span class="status" id="runInfo"></span>
+  <button id="refreshBtn" title="Yenilə">⟳</button>
+  <button id="checkBtn" title="Hesabların token-lərini yoxla (heç nə paylaşmır)">🩺</button>
+  <button id="settingsBtn" title="Ayarlar">⚙️</button>
+  <button id="bulkBtn">📁 Toplu plan</button>
+  <button class="primary" id="newBtn">＋ Yeni post</button>
+</header>
+
+<main>
+  <div class="status" id="summary">Yüklənir…</div>
+  <div id="list"></div>
+</main>
+
+<div class="bulkbar" id="bulkbar">
+  <span id="selCount"></span>
+  <button data-b="ig1">IG aç</button><button data-b="ig0">IG bağla</button>
+  <button data-b="fb1">FB aç</button><button data-b="fb0">FB bağla</button>
+  <button data-b="shift">Vaxtı sürüşdür</button>
+  <button data-b="del" style="color:#ff8a80">Sil</button>
+  <button data-b="none">✕</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Settings -->
+<dialog id="dlgSettings"><form class="dlg" method="dialog">
+  <h2>Ayarlar</h2>
+  <label class="f">GitHub token</label>
+  <input type="password" id="setToken" placeholder="github_pat_…" autocomplete="off">
+  <div class="hint">Fine-grained token, yalnız bu repo üçün: Contents, Actions və Workflows icazələri “Read and write”. Token yalnız bu kompüterdə saxlanır.</div>
+  <label class="f">Repo</label>
+  <input type="text" id="setRepo" value="hvseynof/ig-autopost">
+  <label class="f">Standart caption-lar</label>
+  <div class="two"><div><div class="hint">USA</div><input type="text" id="capUsa"></div><div><div class="hint">FR</div><input type="text" id="capFr"></div></div>
+  <div style="margin-top:6px"><div class="hint">DE</div><input type="text" id="capDe"></div>
+  <div class="foot"><button value="cancel">Bağla</button><button class="primary" id="saveSettings" value="ok">Yadda saxla</button></div>
+</form></dialog>
+
+<!-- Account check -->
+<dialog id="dlgCheck"><form class="dlg" method="dialog">
+  <h2>Hesabların yoxlanması</h2>
+  <div id="checkBody" class="status">…</div>
+  <div class="foot"><button id="checkRun" type="button">Yenidən yoxla</button><button value="ok" class="primary">Bağla</button></div>
+</form></dialog>
+
+<!-- New / edit post -->
+<dialog id="dlgPost"><form class="dlg" method="dialog" id="postForm">
+  <h2 id="postTitle">Yeni post</h2>
+  <div id="postVideoWrap">
+    <label class="f">Video</label>
+    <label class="drop" id="postDrop"><input type="file" id="postFile" accept="video/*" hidden><span id="postDropTxt">Video seç (və ya bura at)</span></label>
+  </div>
+  <div class="two">
+    <div><label class="f">Hesab</label>
+      <select id="postAcct"><option value="usa">USA (hoophamper.co)</option><option value="fr">FR (hoophamper.fr)</option><option value="de">DE (hoophamper.de)</option></select></div>
+    <div><label class="f">Harada</label>
+      <div class="checks"><label><input type="checkbox" id="postIg" checked> Instagram</label><label><input type="checkbox" id="postFb" checked> Facebook</label></div></div>
+  </div>
+  <div class="two">
+    <div><label class="f">Tarix (Bakı)</label><input type="date" id="postDate" required></div>
+    <div><label class="f">Saat (Bakı)</label><input type="time" id="postTime" required></div>
+  </div>
+  <label class="f">Caption</label>
+  <div class="capline"><textarea id="postCap" required></textarea><button type="button" id="postDice" title="Emojiləri dəyiş">🎲</button></div>
+  <div class="err-text" id="postErr"></div>
+  <div class="prog" id="postProg"><div></div></div>
+  <div class="foot"><button value="cancel" formnovalidate>Ləğv et</button><button class="primary" id="postSave" value="ok">Planla</button></div>
+</form></dialog>
+
+<!-- Bulk -->
+<dialog id="dlgBulk"><form class="dlg" method="dialog" id="bulkForm">
+  <h2>Toplu plan</h2>
+  <label class="f">Videolar</label>
+  <div class="two">
+    <label class="drop" id="bulkDrop"><input type="file" id="bulkFiles" accept="video/*" multiple hidden><span>Video-ları seç</span></label>
+    <label class="drop" id="bulkDropDir"><input type="file" id="bulkDir" webkitdirectory hidden><span>Qovluq seç</span></label>
+  </div>
+  <div class="hint" id="bulkCount">Heç nə seçilməyib. Videolar ad sırası ilə (001, 002…) düzülür.</div>
+  <div class="two">
+    <div><label class="f">Hesab</label>
+      <select id="bulkAcct"><option value="usa">USA (hoophamper.co)</option><option value="fr">FR (hoophamper.fr)</option><option value="de">DE (hoophamper.de)</option></select></div>
+    <div><label class="f">Harada</label>
+      <div class="checks"><label><input type="checkbox" id="bulkIg" checked> Instagram</label><label><input type="checkbox" id="bulkFb" checked> Facebook</label></div></div>
+  </div>
+  <div class="two">
+    <div><label class="f">Başlanğıc tarix (Bakı)</label><input type="date" id="bulkDate" required></div>
+    <div><label class="f">Başlanğıc saat (Bakı)</label><input type="time" id="bulkTime" required></div>
+  </div>
+  <label class="f">Neçə saatdan bir</label>
+  <input type="number" id="bulkEvery" min="1" max="48" value="4">
+  <label class="f">Caption (hər posta fərqli emoji əlavə olunur)</label>
+  <input type="text" id="bulkCap">
+  <div class="hint" id="bulkPreview"></div>
+  <div class="err-text" id="bulkErr"></div>
+  <div class="prog" id="bulkProg"><div></div></div>
+  <div class="foot"><button value="cancel" formnovalidate>Ləğv et</button><button class="primary" id="bulkSave" value="ok">Hamısını planla</button></div>
+</form></dialog>
+
+<script>
+"use strict";
+// ---------- config ----------
+const BAKU_OFFSET_H = 4;
+const MAX_TRIES = 3;
+const EMOJI = ["🏀","🧺","🔥","👇","💬","✨","😍","🙌","👕","🧦","🏆","💯","⚡","😎","👀","🎯","💥","🤩","🛒","📦","🏠","🎁"];
+const SHAPES = ["{t} {a}{b}", "{a} {t} {b}", "{t} {a}{b}{c}", "{a}{b} {t}", "{t} {a}"];
+const DEFAULT_CAPS = {
+  usa: 'Comment "HOOP" if you want one!',
+  fr: "Commente « HOOP » si tu en veux un!",
+  de: "Kommentier „HOOP“, wenn du auch einen willst!",
+};
+const ACCT_NAME = { usa: "USA", fr: "FR", de: "DE" };
+const cfg = {
+  get token() { return localStorage.getItem("hp_token") || ""; },
+  get repo() { return localStorage.getItem("hp_repo") || "hvseynof/ig-autopost"; },
+  cap(a) { return localStorage.getItem("hp_cap_" + a) || DEFAULT_CAPS[a]; },
+};
+
+let queue = { posts: [] }, state = {}, filter = "all", showPast = false;
+const selected = new Set();
+const $ = (id) => document.getElementById(id);
+
+// ---------- helpers ----------
+function toast(msg, isErr) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast" + (isErr ? " err" : "");
+  t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", isErr ? 9000 : 3500);
+}
+function bakuParts(iso) {
+  const d = new Date(new Date(iso).getTime() + BAKU_OFFSET_H * 3600e3);
+  const p = (n) => String(n).padStart(2, "0");
+  return { date: `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`, time: `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`, dow: d.getUTCDay() };
+}
+function fromBaku(date, time) {
+  const [y, m, d] = date.split("-").map(Number), [h, mi] = time.split(":").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, h - BAKU_OFFSET_H, mi)).toISOString().replace(/\.\d+Z$/, "Z");
+}
+function randomCaption(base, seed) {
+  let s = seed ?? Math.floor(Math.random() * 1e9);
+  const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pool = [...EMOJI]; const pick = () => pool.splice(Math.floor(rnd() * pool.length), 1)[0];
+  const a = pick(), b = pick(), c = pick();
+  return SHAPES[Math.floor(rnd() * SHAPES.length)].replace("{t}", base).replace("{a}", a).replace("{b}", b).replace("{c}", c);
+}
+function newId(acct) { return acct + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function platState(p, plat) {
+  if (!p[plat]) return "off";
+  const s = (state[p.id] || {})[plat] || {};
+  if (s.status === "done") return "done";
+  if (s.status === "error" && (s.tries || 0) >= MAX_TRIES * (1 + (p.retry || 0))) return "err";
+  return "wait";
+}
+function isFinished(p) { return ["ig", "fb"].every((k) => ["off", "done"].includes(platState(p, k))); }
+const DAYS = ["Bazar", "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə"];
+const MONTHS = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
+
+// ---------- GitHub API ----------
+async function api(method, path, body, accept) {
+  if (!cfg.token) throw new Error("Əvvəlcə ⚙️ Ayarlar-da GitHub token-i yaz.");
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`, {
+    method, cache: "no-store",
+    headers: { Authorization: "Bearer " + cfg.token, Accept: accept || "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+               ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    const e = new Error(`GitHub ${r.status}: ${t.slice(0, 300)}`); e.status = r.status; throw e;
+  }
+  if (r.status === 204) return null;
+  return accept && accept.includes("raw") ? r.text() : r.json();
+}
+const rawFile = (path, ref) => api("GET", `contents/${path}?ref=${ref}&t=${Date.now()}`, null, "application/vnd.github.raw");
+
+async function loadAll() {
+  $("summary").textContent = "Yüklənir…";
+  try {
+    const head = (await api("GET", "git/ref/heads/main")).object.sha;
+    const [q, s] = await Promise.all([rawFile("scheduler/queue.json", head), rawFile("scheduler/state.json", head).catch(() => "{}")]);
+    queue = JSON.parse(q); state = JSON.parse(s || "{}");
+    render();
+    loadRunInfo();
+  } catch (e) {
+    $("summary").textContent = "";
+    $("list").innerHTML = `<div class="empty">${e.message.includes("token") ? "⚙️ Ayarlar-a GitHub token-i yaz, sonra ⟳ bas." : "Yükləmək olmadı: " + esc(e.message)}</div>`;
+  }
+}
+async function loadRunInfo() {
+  try {
+    const r = await api("GET", "actions/workflows/scheduler.yml/runs?per_page=1");
+    const run = r.workflow_runs[0];
+    if (!run) { $("runInfo").textContent = ""; return; }
+    const p = bakuParts(run.updated_at);
+    const icon = run.status !== "completed" ? "⏳ işləyir" : run.conclusion === "success" ? "✅" : "⚠️";
+    $("runInfo").innerHTML = `Son yoxlama: <a href="${esc(run.html_url)}" target="_blank">${p.date.slice(5)} ${p.time} ${icon}</a>`;
+  } catch { $("runInfo").textContent = ""; }
+}
+
+// Commit to a branch with retries. build(headSha|null) returns {files:[{path, content?|sha?|delete?}], message}.
+async function commitTo(branch, build) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let head = null, baseTree = null;
+    try { head = (await api("GET", `git/ref/heads/${branch}`)).object.sha; baseTree = (await api("GET", `git/commits/${head}`)).tree.sha; }
+    catch (e) { if (e.status !== 404) throw e; }
+    const { files, message } = await build(head);
+    const tree = await api("POST", "git/trees", {
+      ...(baseTree ? { base_tree: baseTree } : {}),
+      tree: files.map((f) => ({ path: f.path, mode: "100644", type: "blob",
+        ...(f.delete ? { sha: null } : f.sha ? { sha: f.sha } : { content: f.content }) })),
+    });
+    const commit = await api("POST", "git/commits", { message, tree: tree.sha, parents: head ? [head] : [] });
+    try {
+      if (head) await api("PATCH", `git/refs/heads/${branch}`, { sha: commit.sha, force: false });
+      else await api("POST", "git/refs", { ref: `refs/heads/${branch}`, sha: commit.sha });
+      return commit.sha;
+    } catch (e) { if (e.status !== 422) throw e; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+  throw new Error("GitHub-a yazmaq alınmadı (çox cəhd). Bir az sonra yenidən sına.");
+}
+
+// cron: one run 2 min after every pending post time, plus a backup 25 min after (UTC, daily pattern)
+function cronLines(posts) {
+  const byMin = new Map(), now = Date.now();
+  for (const p of posts) {
+    if (isFinished(p) || new Date(p.time).getTime() < now - 3600e3) continue;
+    for (const d of [2, 25]) {
+      const t = new Date(new Date(p.time).getTime() + d * 60e3);
+      if (!byMin.has(t.getUTCMinutes())) byMin.set(t.getUTCMinutes(), new Set());
+      byMin.get(t.getUTCMinutes()).add(t.getUTCHours());
+    }
+  }
+  if (!byMin.size) return ['    - cron: "2 3 * * *"'];
+  if (byMin.size > 20) return ['    - cron: "2,25,48 * * * *"'];
+  return [...byMin.entries()].sort((a, b) => a[0] - b[0])
+    .map(([m, hs]) => `    - cron: "${m} ${[...hs].sort((a, b) => a - b).join(",")} * * *"`);
+}
+
+// Edit queue.json (and the workflow's cron lines) safely: mutate() runs on the newest copy.
+async function saveQueue(mutate, message) {
+  await commitTo("main", async (head) => {
+    const q = JSON.parse(await rawFile("scheduler/queue.json", head));
+    const s = JSON.parse(await rawFile("scheduler/state.json", head).catch(() => "{}") || "{}");
+    mutate(q);
+    queue = q; state = s;
+    const wf = await rawFile(".github/workflows/scheduler.yml", head);
+    const a = wf.indexOf("    # CRON-START\n") + "    # CRON-START\n".length, b = wf.indexOf("    # CRON-END");
+    const newWf = wf.slice(0, a) + cronLines(q.posts).join("\n") + "\n" + wf.slice(b);
+    q.posts.sort((x, y) => x.time.localeCompare(y.time) || x.account.localeCompare(y.account));
+    const files = [{ path: "scheduler/queue.json", content: JSON.stringify(q, null, 1) + "\n" }];
+    if (newWf !== wf) files.push({ path: ".github/workflows/scheduler.yml", content: newWf });
+    return { files, message };
+  });
+  render();
+}
+
+function b64(buf) {
+  const bytes = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function uploadVideos(items, onProgress) {
+  // items: [{file, path}] -> uploads blobs, then one commit on the 'media' branch
+  const shas = [];
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].file.size > 95e6) throw new Error(`${items[i].file.name} 95 MB-dan böyükdür.`);
+    const blob = await api("POST", "git/blobs", { content: b64(await items[i].file.arrayBuffer()), encoding: "base64" });
+    shas.push({ path: items[i].path, sha: blob.sha });
+    onProgress((i + 1) / (items.length + 1));
+  }
+  await commitTo("media", async () => ({ files: shas, message: `media: +${shas.length} video` }));
+  onProgress(1);
+}
+
+// ---------- render ----------
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function pillHtml(p, plat) {
+  const st = platState(p, plat), s = (state[p.id] || {})[plat] || {};
+  const lab = plat === "ig" ? '<b class="ig">IG</b>' : '<b class="fb">FB</b>';
+  if (st === "off") return `<span class="pill off" data-toggle="${plat}" title="Bu platformaya getmir. Açmaq üçün bas.">${lab} yox</span>`;
+  if (st === "done") return `<a class="pill done" href="${esc(s.link || "#")}" target="_blank" title="Paylaşıldı">${lab} ✓</a>`;
+  if (st === "err") return `<span class="pill err" data-retry="1" title="${esc(s.error || "")}\n\nYenidən cəhd üçün bas.">${lab} xəta ↻</span>`;
+  const tryInfo = s.status === "error" ? ` (${s.tries})` : "";
+  return `<span class="pill wait" data-toggle="${plat}" title="${esc(s.error ? "Son xəta: " + s.error + "\n" : "")}Gözləyir. Bağlamaq üçün bas.">${lab} ⏳${tryInfo}</span>`;
+}
+function render() {
+  const now = Date.now();
+  const posts = queue.posts.filter((p) => (filter === "all" || p.account === filter) && (showPast || !isFinished(p)));
+  const pend = queue.posts.filter((p) => !isFinished(p));
+  const nxt = pend.find((p) => new Date(p.time) >= now - 3600e3);
+  $("summary").textContent = `${pend.length} planlı post` + (nxt ? ` · növbəti: ${bakuParts(nxt.time).date.slice(5)} ${bakuParts(nxt.time).time} (${ACCT_NAME[nxt.account]})` : "");
+  if (!posts.length) { $("list").innerHTML = `<div class="empty">Burada heç nə yoxdur. “＋ Yeni post” və ya “📁 Toplu plan” ilə əlavə et.</div>`; updateBulkbar(); return; }
+  let html = "", lastDay = "";
+  for (const p of posts) {
+    const b = bakuParts(p.time);
+    if (b.date !== lastDay) {
+      lastDay = b.date; const [y, m, d] = b.date.split("-").map(Number);
+      html += `<div class="day">${DAYS[b.dow]}, ${d} ${MONTHS[m - 1]}</div>`;
+    }
+    const vname = p.video.split("/").pop().replace(/^media:/, "");
+    html += `<div class="row${isFinished(p) ? " past" : ""}" data-id="${esc(p.id)}">
+      <input type="checkbox" class="sel" ${selected.has(p.id) ? "checked" : ""}>
+      <span class="time">${b.time}</span>
+      <span class="acct ${p.account}">${ACCT_NAME[p.account]}</span>
+      <div class="info"><div class="cap" title="${esc(p.caption)}">${esc(p.caption)}</div><div class="vid">${esc(p.name || vname)}</div></div>
+      ${pillHtml(p, "ig")}${pillHtml(p, "fb")}
+      <div class="acts"><button data-edit title="Dəyiş">✏️</button><button data-del title="Sil">🗑️</button></div>
+    </div>`;
+  }
+  $("list").innerHTML = html;
+  updateBulkbar();
+}
+function updateBulkbar() {
+  for (const id of [...selected]) if (!queue.posts.some((p) => p.id === id)) selected.delete(id);
+  $("bulkbar").classList.toggle("show", selected.size > 0);
+  $("selCount").textContent = `${selected.size} seçilib`;
+}
+
+// ---------- actions ----------
+async function guarded(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch (e) { toast(e.message, true); }
+}
+$("list").addEventListener("click", (ev) => {
+  const row = ev.target.closest(".row"); if (!row) return;
+  const id = row.dataset.id, p = queue.posts.find((x) => x.id === id);
+  if (ev.target.classList.contains("sel")) { ev.target.checked ? selected.add(id) : selected.delete(id); updateBulkbar(); return; }
+  const tg = ev.target.closest("[data-toggle]");
+  if (tg) { const plat = tg.dataset.toggle;
+    return guarded(() => saveQueue((q) => { const x = q.posts.find((y) => y.id === id); if (x) x[plat] = !x[plat]; }, `${id}: ${plat} ${p[plat] ? "off" : "on"}`), "Saxlanıldı"); }
+  if (ev.target.closest("[data-retry]")) {
+    return guarded(() => saveQueue((q) => { const x = q.posts.find((y) => y.id === id); if (x) x.retry = (x.retry || 0) + 1; }, `${id}: retry`), "Növbəti yoxlamada yenidən cəhd ediləcək");
+  }
+  if (ev.target.closest("[data-del]")) {
+    if (!confirm("Bu post silinsin?")) return;
+    return guarded(() => saveQueue((q) => { q.posts = q.posts.filter((y) => y.id !== id); }, `delete ${id}`), "Silindi");
+  }
+  if (ev.target.closest("[data-edit]")) openPost(p);
+});
+$("filters").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  filter = b.dataset.f; for (const c of $("filters").children) c.classList.toggle("on", c === b); render();
+});
+$("pastBtn").onclick = () => { showPast = !showPast; $("pastBtn").classList.toggle("on", showPast); render(); };
+$("refreshBtn").onclick = loadAll;
+$("bulkbar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-b]"); if (!b) return;
+  const ids = new Set(selected), act = b.dataset.b;
+  if (act === "none") { selected.clear(); render(); return; }
+  if (act === "del" && !confirm(`${ids.size} post silinsin?`)) return;
+  let hours = 0;
+  if (act === "shift") { hours = parseFloat(prompt("Neçə saat sürüşdürülsün? (geri üçün mənfi, məs. -2)", "1")); if (!hours) return; }
+  guarded(async () => {
+    await saveQueue((q) => {
+      if (act === "del") q.posts = q.posts.filter((p) => !ids.has(p.id));
+      for (const p of q.posts) if (ids.has(p.id)) {
+        if (act === "ig1") p.ig = true; if (act === "ig0") p.ig = false;
+        if (act === "fb1") p.fb = true; if (act === "fb0") p.fb = false;
+        if (act === "shift") p.time = new Date(new Date(p.time).getTime() + hours * 3600e3).toISOString().replace(/\.\d+Z$/, "Z");
+      }
+    }, `bulk ${act} x${ids.size}`);
+    if (act === "del") selected.clear();
+    render();
+  }, "Saxlanıldı");
+});
+
+// settings
+$("settingsBtn").onclick = () => {
+  $("setToken").value = cfg.token; $("setRepo").value = cfg.repo;
+  $("capUsa").value = cfg.cap("usa"); $("capFr").value = cfg.cap("fr"); $("capDe").value = cfg.cap("de");
+  $("dlgSettings").showModal();
+};
+$("saveSettings").onclick = () => {
+  localStorage.setItem("hp_token", $("setToken").value.trim()); localStorage.setItem("hp_repo", $("setRepo").value.trim());
+  localStorage.setItem("hp_cap_usa", $("capUsa").value); localStorage.setItem("hp_cap_fr", $("capFr").value); localStorage.setItem("hp_cap_de", $("capDe").value);
+  setTimeout(loadAll, 50);
+};
+
+// next free slot for an account: 4h after its last pending post, else next full hour
+function nextSlot(acct, every = 4) {
+  const last = queue.posts.filter((p) => p.account === acct).map((p) => new Date(p.time).getTime()).sort((a, b) => b - a)[0];
+  const t = Math.max(last ? last + every * 3600e3 : 0, Math.ceil((Date.now() + 15 * 60e3) / 3600e3) * 3600e3);
+  return new Date(t).toISOString();
+}
+
+// new / edit post
+let editing = null;
+function openPost(p) {
+  editing = p || null;
+  $("postTitle").textContent = p ? "Postu dəyiş" : "Yeni post";
+  $("postSave").textContent = p ? "Yadda saxla" : "Planla";
+  $("postFile").value = ""; $("postDropTxt").textContent = p ? "Videonu dəyişmək üçün seç (istəyə görə)" : "Video seç (və ya bura at)";
+  $("postDrop").classList.remove("has"); $("postErr").textContent = ""; $("postProg").style.display = "none";
+  const acct = p ? p.account : (filter !== "all" ? filter : "usa");
+  $("postAcct").value = acct; $("postAcct").disabled = !!p;
+  $("postIg").checked = p ? !!p.ig : true; $("postFb").checked = p ? !!p.fb : true;
+  const b = bakuParts(p ? p.time : nextSlot(acct)); $("postDate").value = b.date; $("postTime").value = b.time;
+  $("postCap").value = p ? p.caption : randomCaption(cfg.cap(acct));
+  $("dlgPost").showModal();
+}
+$("newBtn").onclick = () => openPost(null);
+$("postAcct").onchange = () => { if (!editing) { $("postCap").value = randomCaption(cfg.cap($("postAcct").value)); const b = bakuParts(nextSlot($("postAcct").value)); $("postDate").value = b.date; $("postTime").value = b.time; } };
+$("postDice").onclick = () => { $("postCap").value = randomCaption(cfg.cap($("postAcct").value)); };
+$("postFile").onchange = () => { const f = $("postFile").files[0]; if (f) { $("postDropTxt").textContent = `${f.name} (${(f.size / 1e6).toFixed(1)} MB)`; $("postDrop").classList.add("has"); } };
+for (const [zone, input] of [["postDrop", "postFile"], ["bulkDrop", "bulkFiles"]]) {
+  $(zone).addEventListener("dragover", (e) => e.preventDefault());
+  $(zone).addEventListener("drop", (e) => { e.preventDefault(); $(input).files = e.dataTransfer.files; $(input).dispatchEvent(new Event("change")); });
+}
+$("postSave").onclick = async (ev) => {
+  ev.preventDefault();
+  const f = $("postFile").files[0];
+  if (!editing && !f) { $("postErr").textContent = "Video seç."; return; }
+  if (!$("postIg").checked && !$("postFb").checked) { $("postErr").textContent = "Ən azı bir platforma seç."; return; }
+  if (!$("postDate").value || !$("postTime").value || !$("postCap").value.trim()) { $("postErr").textContent = "Tarix, saat və caption lazımdır."; return; }
+  const time = fromBaku($("postDate").value, $("postTime").value);
+  const fields = { time, caption: $("postCap").value.trim(), ig: $("postIg").checked, fb: $("postFb").checked };
+  const btn = $("postSave"); btn.disabled = true; $("postErr").textContent = "";
+  try {
+    let video = null, name = null, id = editing ? editing.id : newId($("postAcct").value);
+    if (f) {
+      const path = `${id}-${Date.now().toString(36)}.mp4`;
+      $("postProg").style.display = "block";
+      await uploadVideos([{ file: f, path }], (x) => $("postProg").firstElementChild.style.width = (x * 100) + "%");
+      video = "media:" + path; name = f.name;
+    }
+    if (editing) {
+      await saveQueue((q) => { const x = q.posts.find((y) => y.id === id); if (!x) throw new Error("Bu post artıq yoxdur."); Object.assign(x, fields); if (video) { x.video = video; x.name = name; } }, `edit ${id}`);
+    } else {
+      await saveQueue((q) => q.posts.push({ id, account: $("postAcct").value, ...fields, video, name }), `add ${id}`);
+    }
+    $("dlgPost").close(); toast(editing ? "Saxlanıldı" : "Planlandı ✅");
+  } catch (e) { $("postErr").textContent = e.message; }
+  finally { btn.disabled = false; }
+};
+
+// bulk
+let bulkList = [];
+function setBulkFiles(files) {
+  bulkList = [...files].filter((f) => /\.(mp4|mov|m4v)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  $("bulkCount").textContent = bulkList.length ? `${bulkList.length} video: ${bulkList[0].name} … ${bulkList[bulkList.length - 1].name}` : "Video tapılmadı.";
+  $("bulkDrop").classList.toggle("has", bulkList.length > 0);
+  bulkPreview();
+}
+$("bulkFiles").onchange = () => setBulkFiles($("bulkFiles").files);
+$("bulkDir").onchange = () => setBulkFiles($("bulkDir").files);
+function bulkPreview() {
+  if (!bulkList.length || !$("bulkDate").value || !$("bulkTime").value) { $("bulkPreview").textContent = ""; return; }
+  const start = new Date(fromBaku($("bulkDate").value, $("bulkTime").value)).getTime();
+  const end = new Date(start + (bulkList.length - 1) * (+$("bulkEvery").value || 4) * 3600e3).toISOString();
+  const e = bakuParts(end), mb = bulkList.reduce((s, f) => s + f.size, 0) / 1e6;
+  $("bulkPreview").textContent = `Son post: ${e.date} ${e.time} (Bakı). Yüklənəcək: ${mb.toFixed(0)} MB.`;
+}
+for (const id of ["bulkDate", "bulkTime", "bulkEvery"]) $(id).addEventListener("input", bulkPreview);
+function bulkDefaults() {
+  const acct = $("bulkAcct").value, b = bakuParts(nextSlot(acct, +$("bulkEvery").value || 4));
+  $("bulkDate").value = b.date; $("bulkTime").value = b.time; $("bulkCap").value = cfg.cap(acct); bulkPreview();
+}
+$("bulkAcct").onchange = bulkDefaults;
+$("bulkBtn").onclick = () => {
+  bulkList = []; $("bulkFiles").value = ""; $("bulkDir").value = ""; $("bulkDrop").classList.remove("has");
+  $("bulkCount").textContent = "Heç nə seçilməyib. Videolar ad sırası ilə (001, 002…) düzülür.";
+  $("bulkErr").textContent = ""; $("bulkProg").style.display = "none";
+  if (filter !== "all") $("bulkAcct").value = filter;
+  bulkDefaults(); $("dlgBulk").showModal();
+};
+$("bulkSave").onclick = async (ev) => {
+  ev.preventDefault();
+  if (!bulkList.length) { $("bulkErr").textContent = "Video seç."; return; }
+  if (!$("bulkIg").checked && !$("bulkFb").checked) { $("bulkErr").textContent = "Ən azı bir platforma seç."; return; }
+  const acct = $("bulkAcct").value, every = +$("bulkEvery").value || 4, base = $("bulkCap").value.trim() || cfg.cap(acct);
+  const start = new Date(fromBaku($("bulkDate").value, $("bulkTime").value)).getTime();
+  const btn = $("bulkSave"); btn.disabled = true; $("bulkErr").textContent = ""; $("bulkProg").style.display = "block";
+  try {
+    const items = bulkList.map((f, i) => {
+      const id = newId(acct) + i;
+      return { file: f, path: `${id}.mp4`, post: { id, account: acct, time: new Date(start + i * every * 3600e3).toISOString().replace(/\.\d+Z$/, "Z"),
+        caption: randomCaption(base), ig: $("bulkIg").checked, fb: $("bulkFb").checked, video: `media:${id}.mp4`, name: f.name } };
+    });
+    // upload in groups of 10 so a failure late in a big batch doesn't lose everything
+    for (let g = 0; g < items.length; g += 10) {
+      const part = items.slice(g, g + 10);
+      await uploadVideos(part, (x) => $("bulkProg").firstElementChild.style.width = ((g + x * part.length) / items.length * 100) + "%");
+      await saveQueue((q) => q.posts.push(...part.map((x) => x.post)), `bulk add ${part.length} (${acct})`);
+    }
+    $("dlgBulk").close(); toast(`${items.length} video planlandı ✅`);
+  } catch (e) { $("bulkErr").textContent = e.message + "\n(Uğurla yüklənənlər siyahıdadır.)"; loadAll(); }
+  finally { btn.disabled = false; }
+};
+
+// account check: changing scheduler/check_request.txt starts the workflow's "check" run,
+// which writes scheduler/check.json
+async function showCheck() {
+  let c = null;
+  try { c = JSON.parse(await rawFile("scheduler/check.json", "main")); } catch {}
+  if (!c) { $("checkBody").textContent = "Hələ yoxlanılmayıb. “Yenidən yoxla” bas."; return null; }
+  const b = bakuParts(c.at);
+  $("checkBody").innerHTML = `<div class="hint">Son yoxlama: ${b.date} ${b.time} (Bakı)</div>` + Object.entries(c.accounts).map(([k, r]) =>
+    `<div class="row" style="grid-template-columns:46px 1fr"><span class="acct ${k}">${ACCT_NAME[k]}</span><div>${r.ok
+      ? `✅ IG @${esc(r.ig)} · FB “${esc(r.page)}”${r.fb_page_token ? "" : " ⚠️ FB icazəsi yoxdur"} · IG limiti ${esc(r.ig_quota)}`
+      : `<span class="err-text">❌ ${esc(r.error)}</span>`}</div></div>`).join("");
+  return c.at;
+}
+$("checkBtn").onclick = async () => { $("dlgCheck").showModal(); $("checkBody").textContent = "Yüklənir…"; await showCheck().catch((e) => $("checkBody").textContent = e.message); };
+$("checkRun").onclick = () => guarded(async () => {
+  const before = await showCheck().catch(() => null);
+  $("checkRun").disabled = true;
+  await commitTo("main", async () => ({ files: [{ path: "scheduler/check_request.txt", content: new Date().toISOString() + "\n" }], message: "account check request" }));
+  $("checkBody").innerHTML = "⏳ Yoxlanılır, təxminən 1 dəqiqə…";
+  for (let i = 0; i < 24; i++) {
+    await new Promise((r) => setTimeout(r, 10000));
+    const at = await showCheck().catch(() => null);
+    if (at && at !== before) { $("checkRun").disabled = false; return; }
+  }
+  $("checkRun").disabled = false; $("checkBody").textContent = "Cavab gəlmədi. Bir az sonra yenidən bax.";
+});
+
+loadAll();
+setInterval(() => { if (!document.querySelector("dialog[open]")) loadAll(); }, 5 * 60e3);
+</script>
+</body>
+</html>
