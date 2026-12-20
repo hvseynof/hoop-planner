@@ -332,12 +332,14 @@ async function commitTo(branch, build) {
   throw new Error("GitHub-a yazmaq alınmadı (çox cəhd). Bir az sonra yenidən sına.");
 }
 
-// cron: one run 2 min after every pending post time, plus a backup 25 min after (UTC, daily pattern)
+// cron (UTC, daily pattern). GitHub often starts scheduled runs 30-50 min late, so besides the
+// runs just after each post time (+7, backup +29) there is one 33 min before it: when it arrives
+// late, as usual, it posts close to the slot. A run never posts before the slot (minus 3 min).
 function cronLines(posts) {
   const byMin = new Map(), now = Date.now();
   for (const p of posts) {
     if (isFinished(p) || new Date(p.time).getTime() < now - 3600e3) continue;
-    for (const d of [2, 25]) {
+    for (const d of [-33, 7, 29]) {
       const t = new Date(new Date(p.time).getTime() + d * 60e3);
       if (!byMin.has(t.getUTCMinutes())) byMin.set(t.getUTCMinutes(), new Set());
       byMin.get(t.getUTCMinutes()).add(t.getUTCHours());
